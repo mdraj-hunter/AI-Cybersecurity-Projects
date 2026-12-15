@@ -133,7 +133,7 @@ class NetworkIntrusionDetector:
             raise ValueError("Model not trained yet!")
         
         features = self.extract_features(packet_data)
-        features_df = pd.DataFrame([features])
+        features_df = pd.DataFrame([features]).reindex(columns=self.feature_names, fill_value=0)
         features_scaled = self.scaler.transform(features_df)
         
         # Classification
@@ -182,22 +182,22 @@ class NetworkIntrusionDetector:
         print("\n" + "="*50)
         print("MODEL EVALUATION")
         print("="*50)
-        print(f"Accuracy: {accuracy_score(y_test, y_pred):.4f}")
-        print(f"Precision: {precision_score(y_test, y_pred, average='weighted'):.4f}")
-        print(f"Recall: {recall_score(y_test, y_pred, average='weighted'):.4f}")
-        print(f"F1-Score: {f1_score(y_test, y_pred, average='weighted'):.4f}")
+        print(f"Accuracy: {accuracy_score(y_encoded, y_pred):.4f}")
+        print(f"Precision: {precision_score(y_encoded, y_pred, average='weighted'):.4f}")
+        print(f"Recall: {recall_score(y_encoded, y_pred, average='weighted'):.4f}")
+        print(f"F1-Score: {f1_score(y_encoded, y_pred, average='weighted'):.4f}")
         
         print("\nClassification Report:")
-        print(classification_report(y_test, y_pred))
+        print(classification_report(y_encoded, y_pred, target_names=list(self.label_encoder.classes_), zero_division=0))
         
         print("\nConfusion Matrix:")
-        print(confusion_matrix(y_test, y_pred))
+        print(confusion_matrix(y_encoded, y_pred))
         
         return {
-            'accuracy': accuracy_score(y_test, y_pred),
-            'precision': precision_score(y_test, y_pred, average='weighted'),
-            'recall': recall_score(y_test, y_pred, average='weighted'),
-            'f1': f1_score(y_test, y_pred, average='weighted')
+            'accuracy': accuracy_score(y_encoded, y_pred),
+            'precision': precision_score(y_encoded, y_pred, average='weighted'),
+            'recall': recall_score(y_encoded, y_pred, average='weighted'),
+            'f1': f1_score(y_encoded, y_pred, average='weighted')
         }
     
     def save_model(self, filepath='intrusion_model.pkl'):
@@ -236,10 +236,9 @@ class NetworkIntrusionDetector:
 def create_sample_dataset():
     """Create sample dataset for training"""
     np.random.seed(42)
-    
-    # Normal traffic
+
     normal_data = []
-    for i in range(50):
+    for _ in range(50):
         normal_data.append({
             'duration': np.random.exponential(10),
             'protocol_type': np.random.choice([1, 2, 3]),
@@ -271,6 +270,188 @@ def create_sample_dataset():
             'num_access_files': 0,
             'is_guest_login': 0,
         })
+
+    dos_data = []
+    for _ in range(30):
+        dos_data.append({
+            'duration': np.random.exponential(0.5),
+            'protocol_type': 1,
+            'service': np.random.choice([1, 2, 3]),
+            'flag': np.random.choice([1, 2]),
+            'src_bytes': np.random.exponential(1000),
+            'dst_bytes': np.random.exponential(50),
+            'src_packets': np.random.poisson(100),
+            'dst_packets': np.random.poisson(1),
+            'serror_rate': np.random.uniform(0.8, 1.0),
+            'rerror_rate': np.random.uniform(0, 0.1),
+            'same_srv_rate': np.random.uniform(0, 0.2),
+            'diff_srv_rate': np.random.uniform(0.8, 1.0),
+            'count': np.random.poisson(200),
+            'srv_count': np.random.poisson(10),
+            'serror_count': np.random.poisson(50),
+            'rerror_count': 0,
+            'land': np.random.choice([0, 1]),
+            'wrong_fragment': np.random.poisson(3),
+            'urgent': 0,
+            'hot': 0,
+            'num_failed_logins': 0,
+            'logged_in': 0,
+            'num_compromised': 0,
+            'su_attempted': 0,
+            'num_root': 0,
+            'num_file_creations': 0,
+            'num_shells': 0,
+            'num_access_files': 0,
+            'is_guest_login': 0,
+        })
+
+    probe_data = []
+    for _ in range(25):
+        probe_data.append({
+            'duration': np.random.exponential(2),
+            'protocol_type': np.random.choice([1, 2, 3]),
+            'service': np.random.choice([1, 2, 3]),
+            'flag': np.random.choice([3, 4, 5]),
+            'src_bytes': np.random.exponential(100),
+            'dst_bytes': np.random.exponential(200),
+            'src_packets': np.random.poisson(20),
+            'dst_packets': np.random.poisson(20),
+            'serror_rate': np.random.uniform(0.5, 1.0),
+            'rerror_rate': np.random.uniform(0, 0.3),
+            'same_srv_rate': np.random.uniform(0.1, 0.5),
+            'diff_srv_rate': np.random.uniform(0.5, 1.0),
+            'count': np.random.poisson(50),
+            'srv_count': np.random.poisson(10),
+            'serror_count': np.random.poisson(10),
+            'rerror_count': np.random.poisson(5),
+            'land': 0,
+            'wrong_fragment': np.random.poisson(2),
+            'urgent': 0,
+            'hot': 0,
+            'num_failed_logins': np.random.poisson(3),
+            'logged_in': 0,
+            'num_compromised': 0,
+            'su_attempted': 0,
+            'num_root': 0,
+            'num_file_creations': 0,
+            'num_shells': 0,
+            'num_access_files': 0,
+            'is_guest_login': 0,
+        })
+
+    r2l_data = []
+    u2r_data = []
+    for _ in range(20):
+        r2l_data.append({
+            'duration': np.random.exponential(15),
+            'protocol_type': np.random.choice([1, 2]),
+            'service': np.random.choice([5, 7, 10]),
+            'flag': np.random.choice([2, 5]),
+            'src_bytes': np.random.exponential(300),
+            'dst_bytes': np.random.exponential(1200),
+            'src_packets': np.random.poisson(8),
+            'dst_packets': np.random.poisson(12),
+            'serror_rate': np.random.uniform(0.1, 0.5),
+            'rerror_rate': np.random.uniform(0.1, 0.4),
+            'same_srv_rate': np.random.uniform(0.5, 0.9),
+            'diff_srv_rate': np.random.uniform(0.1, 0.5),
+            'count': np.random.poisson(15),
+            'srv_count': np.random.poisson(8),
+            'serror_count': np.random.poisson(2),
+            'rerror_count': np.random.poisson(2),
+            'land': 0,
+            'wrong_fragment': 0,
+            'urgent': np.random.choice([0, 1]),
+            'hot': np.random.poisson(2),
+            'num_failed_logins': np.random.poisson(2),
+            'logged_in': np.random.choice([0, 1]),
+            'num_compromised': np.random.poisson(1),
+            'su_attempted': 0,
+            'num_root': 0,
+            'num_file_creations': np.random.poisson(1),
+            'num_shells': 0,
+            'num_access_files': np.random.poisson(1),
+            'is_guest_login': np.random.choice([0, 1]),
+        })
+        u2r_data.append({
+            'duration': np.random.exponential(30),
+            'protocol_type': 1,
+            'service': np.random.choice([4, 5, 7]),
+            'flag': np.random.choice([2, 5]),
+            'src_bytes': np.random.exponential(500),
+            'dst_bytes': np.random.exponential(2000),
+            'src_packets': np.random.poisson(15),
+            'dst_packets': np.random.poisson(25),
+            'serror_rate': np.random.uniform(0.1, 0.4),
+            'rerror_rate': np.random.uniform(0.1, 0.3),
+            'same_srv_rate': np.random.uniform(0.6, 0.9),
+            'diff_srv_rate': np.random.uniform(0.1, 0.4),
+            'count': np.random.poisson(20),
+            'srv_count': np.random.poisson(12),
+            'serror_count': np.random.poisson(2),
+            'rerror_count': np.random.poisson(2),
+            'land': 0,
+            'wrong_fragment': 0,
+            'urgent': np.random.choice([0, 1]),
+            'hot': np.random.poisson(4),
+            'num_failed_logins': np.random.poisson(1),
+            'logged_in': 1,
+            'num_compromised': np.random.poisson(4),
+            'su_attempted': np.random.choice([0, 1]),
+            'num_root': np.random.poisson(3),
+            'num_file_creations': np.random.poisson(3),
+            'num_shells': np.random.poisson(2),
+            'num_access_files': np.random.poisson(3),
+            'is_guest_login': 0,
+        })
+
+    data = normal_data + dos_data + probe_data + r2l_data + u2r_data
+    labels = (
+        ['normal'] * len(normal_data)
+        + ['dos'] * len(dos_data)
+        + ['probe'] * len(probe_data)
+        + ['r2l'] * len(r2l_data)
+        + ['u2r'] * len(u2r_data)
+    )
+    return data, np.array(labels)
+
+
+def main():
+    print("=" * 60)
+    print("NETWORK INTRUSION DETECTION SYSTEM")
+    print("=" * 60)
+
+    data, labels = create_sample_dataset()
+    detector = NetworkIntrusionDetector()
+    X = detector.prepare_features(data)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, labels, test_size=0.25, random_state=42, stratify=labels
+    )
+    detector.train(X_train, y_train)
+    detector.evaluate(X_test, y_test)
+    detector.save_model('intrusion_model.pkl')
+
+    sample = {
+        'duration': 0.1,
+        'protocol_type': 1,
+        'src_bytes': 1000,
+        'dst_bytes': 50,
+        'src_packets': 100,
+        'dst_packets': 1,
+        'serror_rate': 0.9,
+        'rerror_rate': 0,
+        'count': 200,
+        'srv_count': 10,
+        'serror_count': 50,
+    }
+    print("\nSample detection:")
+    print(detector.detect(sample))
+    print("=" * 60)
+
+
+if __name__ == "__main__":
+    main()
     
     # DoS attacks
     dos_data = []

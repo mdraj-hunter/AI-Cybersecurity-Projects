@@ -65,6 +65,7 @@ class PhishingDetectorModel:
         domain = parsed.netloc
         
         features['num_subdomains'] = 0
+        features['has_port'] = 0
         if domain:
             parts = domain.split('.')
             features['num_subdomains'] = max(0, len(parts) - 2)
@@ -298,74 +299,6 @@ if __name__ == "__main__":
     print(f"   Total samples: {len(urls)}")
     num_legit = labels.count(0)
     num_phish = labels.count(1)
-    print(f"   Legitimate: {num_legit}, Phishing: {num_phish}")
-    
-    # Initialize model
-    detector = PhishingDetectorModel()
-    
-    # Extract features
-    print("\n2. Extracting features...")
-    X = detector.prepare_features(urls)
-    y = labels
-    print(f"   Features extracted: {len(detector.feature_names)}")
-    
-    # Split data
-    print("\n3. Splitting data...")
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
-    )
-    print(f"   Training samples: {len(X_train)}")
-    print(f"   Testing samples: {len(X_test)}")
-    
-    # Train model
-    print("\n4. Training model...")
-    detector.train(X_train, y_train)
-    
-    # Evaluate model
-    print("\n5. Evaluating model...")
-    metrics = detector.evaluate(X_test, y_test)
-    
-    # Save model
-    print("\n6. Saving model...")
-    detector.save_model('phishing_model.pkl')
-    
-    # Test predictions
-    print("\n" + "="*60)
-    print("TEST PREDICTIONS")
-    print("="*60)
-    
-    test_urls = [
-        'https://www.google.com',
-        'https://paypal.com.verify-account.ru/login',
-        'https://github.com',
-        'http://192.168.1.1/admin',
-        'https://www.microsoft.com',
-    ]
-    
-    for url in test_urls:
-        result = detector.predict(url)
-        print(f"\nURL: {url}")
-        print(f"   Is Phishing: {result['is_phishing']}")
-        print(f"   Confidence: {result['confidence']:.2%}")
-        print(f"   Risk Level: {result['risk_level']}")
-    
-    print("\n" + "="*60)
-    print("TRAINING COMPLETE!")
-    print("="*60)
-    if __name__ == "__main__":
-     print("="*60)
-    print("PHISHING DETECTION MODEL - TRAINING")
-    print("="*60)
-    
-    # Create sample dataset
-    print("\n1. Creating sample dataset...")
-    urls, labels = create_sample_dataset()
-    
-    # Get counts for reporting
-    num_legit = labels.count(0)
-    num_phish = labels.count(1)
-    
-    print(f"   Total samples: {len(urls)}")
     print(f"   Legitimate: {num_legit}, Phishing: {num_phish}")
     
     # Initialize model
